@@ -1,6 +1,6 @@
 # community-mapping
 
-Community-maintained cross-database identity and volume mapping dataset for manga, manhwa, manhua, and light novels across **MyAnimeList (MAL)**, **AniList (AL)**, and **Kitsu**.
+Community-maintained cross-database identity and volume mapping dataset for manga, manhwa, manhua, and light novels across **MyAnimeList (MAL)** and **AniList (AL)**.
 
 This repository maps external catalog IDs and volume-to-chapter boundaries so media managers, scrobblers, and reader applications (such as Kavita, Komga, Mihon, Suwayomi, and AniSync) can match works and accurately convert chapter progress to volume completions without ambiguity.
 
@@ -51,7 +51,6 @@ Entries in `master/*.yaml` maintain a minimal, human-auditable structure:
   type: manhwa # manga | manhwa | manhua | novel | oneshot
   mal_id: 121496
   anilist_id: 105398
-  kitsu_id: 38486
   volumes:
     1: 47      # Volume 1 ends at chapter 47
     2: 68      # Volume 2 ends at chapter 68
@@ -62,7 +61,6 @@ Entries in `master/*.yaml` maintain a minimal, human-auditable structure:
 - `type`: Content format (`manga`, `manhwa`, `manhua`, `novel`, `oneshot`).
 - `mal_id`: Numeric MyAnimeList ID (or list of IDs if catalog split; `0` if unindexed).
 - `anilist_id`: Numeric AniList ID (or list of IDs; `0` if unindexed).
-- `kitsu_id`: Numeric Kitsu ID (or list of IDs; `0` if unindexed).
 - `volumes`: Optional key-value map specifying the ending chapter of each physical volume.
 
 > Official alternative names (Romaji, English, and Native titles) are automatically injected from the verified metadata snapshot during distribution builds, keeping the master YAML files concise and free of redundant text.

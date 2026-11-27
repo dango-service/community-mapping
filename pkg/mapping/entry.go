@@ -153,7 +153,6 @@ type Entry struct {
 	Type      string    `json:"type" yaml:"type"` // manga, manhwa, manhua, novel, oneshot
 	MALID     IDVal     `json:"mal_id" yaml:"mal_id"`
 	AniListID IDVal     `json:"anilist_id" yaml:"anilist_id"`
-	KitsuID   IDVal     `json:"kitsu_id" yaml:"kitsu_id"`
 	Volumes   VolumeMap `json:"volumes,omitempty" yaml:"volumes,omitempty"`
 	Synonyms  []string  `json:"synonyms,omitempty" yaml:"synonyms,omitempty"`
 }
@@ -164,7 +163,6 @@ type LeanEntry struct {
 	Type      string    `json:"type"`
 	MALID     IDVal     `json:"mal_id"`
 	AniListID IDVal     `json:"anilist_id"`
-	KitsuID   IDVal     `json:"kitsu_id"`
 	Volumes   VolumeMap `json:"volumes,omitempty"`
 }
 
@@ -175,7 +173,6 @@ func (e Entry) ToLean() LeanEntry {
 		Type:      e.Type,
 		MALID:     e.MALID,
 		AniListID: e.AniListID,
-		KitsuID:   e.KitsuID,
 		Volumes:   e.Volumes,
 	}
 }

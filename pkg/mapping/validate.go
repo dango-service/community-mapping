@@ -52,7 +52,6 @@ func Validate(opts ValidateOptions) []string {
 	// 2. ID uniqueness validation
 	seenMAL := make(map[int]string)
 	seenAL := make(map[int]string)
-	seenKT := make(map[int]string)
 
 	merged := MergeEntries(allBase, overrides)
 	for _, e := range merged {
@@ -69,14 +68,6 @@ func Validate(opts ValidateOptions) []string {
 				errs = append(errs, fmt.Sprintf("Duplicate AniList ID %d found in '%s' and '%s'", id, e.Title, existing))
 			} else {
 				seenAL[id] = e.Title
-			}
-		}
-
-		for _, id := range e.KitsuID.AllNonZero() {
-			if existing, found := seenKT[id]; found {
-				errs = append(errs, fmt.Sprintf("Duplicate Kitsu ID %d found in '%s' and '%s'", id, e.Title, existing))
-			} else {
-				seenKT[id] = e.Title
 			}
 		}
 	}

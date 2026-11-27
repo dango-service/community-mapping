@@ -6,7 +6,7 @@ Target Path: `community-mapping/SDD.md`
 ## 1. Objective
 
 A community-maintained, public repository mapping identical works across major manga, manhwa, manhua, and novel metadata databases:
-**MyAnimeList (MAL), AniList (AL), and Kitsu**, including volume ending chapter boundaries and alternative titles for:
+**MyAnimeList (MAL) and AniList (AL)**, including volume ending chapter boundaries and alternative titles for:
 - Manga (Japanese visual comics)
 - Manhwa (Korean visual comics / webtoons)
 - Manhua (Chinese and Taiwanese visual comics)
@@ -70,7 +70,6 @@ community-mapping/
 |   |-- novels.json            # Novels only (+ min.json)
 |   |-- by-mal.json            # Direct index: MAL ID -> Entry (+ min.json)
 |   |-- by-anilist.json        # Direct index: AniList ID -> Entry (+ min.json)
-|   |-- by-kitsu.json          # Direct index: Kitsu ID -> Entry (+ min.json)
 |   |-- by-title.json          # Direct index: Clean Title/Synonym -> Entry (+ min.json)
 |   `-- unmapped.yaml          # Entries with any missing or zero ID
 |-- pkg/mapping/               # Core Go package
@@ -98,7 +97,6 @@ A master entry is concise and direct:
   type: manhwa # manga | manhwa | manhua | novel | oneshot
   mal_id: 121496
   anilist_id: 105398
-  kitsu_id: 38486
   volumes:
     1: 47      # Volume 1 ends at chapter 47
     2: 68      # Volume 2 ends at chapter 68

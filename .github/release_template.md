@@ -32,7 +32,6 @@
 #### Direct Provider Indexes
 - [by-mal.json](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-mal.json) ([minified](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-mal.min.json))
 - [by-anilist.json](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-anilist.json) ([minified](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-anilist.min.json))
-- [by-kitsu.json](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-kitsu.json) ([minified](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-kitsu.min.json))
 - [by-title.json](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-title.json) ([minified](https://github.com/dango-service/community-mapping/releases/download/${TAG}/by-title.min.json))
 
 </details>

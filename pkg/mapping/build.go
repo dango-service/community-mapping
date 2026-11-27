@@ -66,9 +66,6 @@ func MergeEntries(baseEntries []Entry, overrides []Entry) []Entry {
 		for _, id := range ov.AniListID.AllNonZero() {
 			overrideIndex[fmt.Sprintf("al:%d", id)] = ov
 		}
-		for _, id := range ov.KitsuID.AllNonZero() {
-			overrideIndex[fmt.Sprintf("kt:%d", id)] = ov
-		}
 	}
 
 	seen := make(map[string]bool)
@@ -86,12 +83,6 @@ func MergeEntries(baseEntries []Entry, overrides []Entry) []Entry {
 		}
 		for _, id := range item.AniListID.AllNonZero() {
 			if ov, ok := overrideIndex[fmt.Sprintf("al:%d", id)]; ok {
-				finalItem = ov
-				break
-			}
-		}
-		for _, id := range item.KitsuID.AllNonZero() {
-			if ov, ok := overrideIndex[fmt.Sprintf("kt:%d", id)]; ok {
 				finalItem = ov
 				break
 			}
@@ -140,7 +131,7 @@ func Build(opts BuildOptions) error {
 			seen[strings.ToLower(strings.TrimSpace(s))] = true
 		}
 
-		// Find snapshot synonyms by MAL, AL, KT, or title
+		// Find snapshot synonyms by MAL, AL, or title
 		var snapSyn []string
 		if malID := e.MALID.First(); malID > 0 {
 			snapSyn = titleSnapshot[fmt.Sprintf("mal:%d", malID)]
@@ -148,11 +139,6 @@ func Build(opts BuildOptions) error {
 		if len(snapSyn) == 0 {
 			if alID := e.AniListID.First(); alID > 0 {
 				snapSyn = titleSnapshot[fmt.Sprintf("al:%d", alID)]
-			}
-		}
-		if len(snapSyn) == 0 {
-			if ktID := e.KitsuID.First(); ktID > 0 {
-				snapSyn = titleSnapshot[fmt.Sprintf("kt:%d", ktID)]
 			}
 		}
 		if len(snapSyn) == 0 {
@@ -258,23 +244,18 @@ func Build(opts BuildOptions) error {
 	// 7. Lookups by service ID
 	byMAL := make(map[string]Entry)
 	byAniList := make(map[string]Entry)
-	byKitsu := make(map[string]Entry)
 	byTitle := make(map[string]Entry)
 	var unmapped []Entry
 
 	for _, e := range allEntries {
 		malIDs := e.MALID.AllNonZero()
 		alIDs := e.AniListID.AllNonZero()
-		ktIDs := e.KitsuID.AllNonZero()
 
 		for _, id := range malIDs {
 			byMAL[strconv.Itoa(id)] = e
 		}
 		for _, id := range alIDs {
 			byAniList[strconv.Itoa(id)] = e
-		}
-		for _, id := range ktIDs {
-			byKitsu[strconv.Itoa(id)] = e
 		}
 
 		// Index by clean canonical title
@@ -292,7 +273,7 @@ func Build(opts BuildOptions) error {
 			}
 		}
 
-		if len(malIDs) == 0 || len(alIDs) == 0 || len(ktIDs) == 0 {
+		if len(malIDs) == 0 || len(alIDs) == 0 {
 			unmapped = append(unmapped, e)
 		}
 	}
@@ -308,13 +289,6 @@ func Build(opts BuildOptions) error {
 		return err
 	}
 	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-anilist.min.json"), byAniList, true); err != nil {
-		return err
-	}
-
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-kitsu.json"), byKitsu, false); err != nil {
-		return err
-	}
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-kitsu.min.json"), byKitsu, true); err != nil {
 		return err
 	}
 
@@ -383,8 +357,7 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 	w.WriteString("    title TEXT NOT NULL,\n")
 	w.WriteString("    type TEXT NOT NULL,\n")
 	w.WriteString("    mal_id INTEGER,\n")
-	w.WriteString("    anilist_id INTEGER,\n")
-	w.WriteString("    kitsu_id INTEGER\n")
+	w.WriteString("    anilist_id INTEGER\n")
 	w.WriteString(");\n\n")
 
 	w.WriteString("DROP TABLE IF EXISTS synonyms;\n")
@@ -407,13 +380,12 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 
 	for i, e := range entries {
 		entryID := i + 1
-		w.WriteString(fmt.Sprintf("INSERT INTO entries VALUES (%d, '%s', '%s', %d, %d, %d);\n",
+		w.WriteString(fmt.Sprintf("INSERT INTO entries VALUES (%d, '%s', '%s', %d, %d);\n",
 			entryID,
 			escapeSQL(e.Title),
 			escapeSQL(e.Type),
 			e.MALID.First(),
 			e.AniListID.First(),
-			e.KitsuID.First(),
 		))
 
 		for _, syn := range e.Synonyms {
@@ -434,7 +406,6 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 	w.WriteString("\nCREATE INDEX idx_entries_title ON entries(title);\n")
 	w.WriteString("CREATE INDEX idx_entries_mal ON entries(mal_id);\n")
 	w.WriteString("CREATE INDEX idx_entries_anilist ON entries(anilist_id);\n")
-	w.WriteString("CREATE INDEX idx_entries_kitsu ON entries(kitsu_id);\n")
 	w.WriteString("CREATE INDEX idx_entries_type ON entries(type);\n")
 	w.WriteString("CREATE INDEX idx_synonyms_title ON synonyms(title);\n")
 	w.WriteString("CREATE INDEX idx_synonyms_entry ON synonyms(entry_id);\n")

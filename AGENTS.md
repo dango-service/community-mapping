@@ -9,7 +9,7 @@ Lee este fichero completo antes de tocar cualquier código.
 
 **community-mapping** es un dataset mantenido por la comunidad y un conjunto
 de herramientas en Go para mapeo de identidades entre bases de datos de anime y manga
-(MyAnimeList, AniList, Kitsu) y límites de capítulos por tomo (volúmenes).
+(MyAnimeList, AniList) y límites de capítulos por tomo (volúmenes).
 
 ---
 

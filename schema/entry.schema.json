@@ -21,8 +21,7 @@
         "title",
         "type",
         "mal_id",
-        "anilist_id",
-        "kitsu_id"
+        "anilist_id"
       ],
       "additionalProperties": false,
       "properties": {
@@ -49,10 +48,6 @@
         "anilist_id": {
           "$ref": "#/$defs/idOrIdList",
           "description": "AniList Manga ID, or 0 if unmapped / not indexed."
-        },
-        "kitsu_id": {
-          "$ref": "#/$defs/idOrIdList",
-          "description": "Kitsu Manga ID, or 0 if unmapped / not indexed."
         },
         "volumes": {
           "type": "object",

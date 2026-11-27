@@ -14,7 +14,6 @@ func TestClean(t *testing.T) {
   type: manhwa
   mal_id: 121496
   anilist_id: 105398
-  kitsu_id: 38486
   synonyms:
     - "Solo Leveling"
     - "   "

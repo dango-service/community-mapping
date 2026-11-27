@@ -29,6 +29,5 @@ relation_roles:
 
 sources:
   anilist_idmal: "AniList GraphQL schema media.idMal field"
-  kitsu_mappings: "Kitsu API /manga/{id}/mappings resource"
   jikan_verified: "Jikan (MAL v4) verified endpoint match"
   manual_audit: "Manual cross-check performed by a maintainer"
