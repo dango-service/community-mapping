@@ -7689,6 +7689,29 @@
   type: novel
   mal_id: 85437
   anilist_id: 87197
+- title: Lord of Mysteries
+  type: novel
+  mal_id: 162032
+  anilist_id: 0
+  volumes:
+    1: 71
+    2: 142
+    3: 213
+    4: 303
+    5: 393
+    6: 482
+    7: 565
+    8: 648
+    9: 732
+    10: 803
+    11: 874
+    12: 946
+    13: 1014
+    14: 1082
+    15: 1150
+    16: 1266
+    17: 1353
+    18: 1394
 - title: Lord of the Misfits
   type: novel
   mal_id: 89856
