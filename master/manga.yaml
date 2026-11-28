@@ -10599,6 +10599,17 @@
   type: manga
   mal_id: 169067
   anilist_id: 176740
+  volumes:
+    1: 4
+    2: 12
+    3: 21
+    4: 30
+    5: 40
+    6: 49
+    7: 58
+    8: 67
+    9: 76
+    10: 86
 - title: 'Cerebrum no Hitsugi: Haitoku no Han Megami'
   type: manga
   mal_id: 66667
