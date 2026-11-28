@@ -6341,6 +6341,24 @@
   type: manga
   mal_id: 57795
   anilist_id: 85312
+  volumes:
+    1: 3
+    2: 7
+    3: 10
+    4: 13
+    5: 17
+    6: 20
+    7: 24
+    8: 28
+    9: 32
+    10: 36
+    11: 40
+    12: 44
+    13: 48
+    14: 52
+    15: 56
+    16: 60
+    17: 65
 - title: 'Attack on Titan: Junior High'
   type: manga
   mal_id: 36535
