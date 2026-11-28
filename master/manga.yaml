@@ -29536,14 +29536,51 @@
   type: manga
   mal_id: 113138
   anilist_id: 101517
+  volumes:
+    1: 7
+    2: 16
+    3: 25
+    4: 34
+    5: 43
+    6: 52
+    7: 61
+    8: 70
+    9: 79
+    10: 88
+    11: 97
+    12: 106
+    13: 115
+    14: 124
+    15: 133
+    16: 142
+    17: 152
+    18: 161
+    19: 171
+    20: 180
+    21: 190
+    22: 199
+    23: 208
+    24: 217
+    25: 227
+    26: 236
+    27: 245
+    28: 254
+    29: 263
+    30: 271
 - title: Jujutsu Kaisen 0
   type: manga
   mal_id: 115710
   anilist_id: 105469
+  volumes:
+    1: 4
 - title: Jujutsu Kaisen Modulo
   type: manga
   mal_id: 186597
   anilist_id: 198372
+  volumes:
+    1: 7
+    2: 16
+    3: 25
 - title: 'Jukujo Netsu: Shitai Koto Zenbu Saserareru'
   type: manga
   mal_id: 193334
