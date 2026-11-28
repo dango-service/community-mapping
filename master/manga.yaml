@@ -40575,6 +40575,23 @@
   type: manga
   mal_id: 142629
   anilist_id: 143516
+  volumes:
+    1: 5
+    2: 13
+    3: 21
+    4: 28
+    5: 36
+    6: 44
+    7: 52
+    8: 60
+    9: 69
+    10: 77
+    11: 85
+    12: 93
+    13: 101
+    14: 109
+    15: 117
+    16: 125
 - title: Makechau Kanojo
   type: manga
   mal_id: 185507
