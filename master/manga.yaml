@@ -26385,6 +26385,18 @@
   type: manga
   mal_id: 173944
   anilist_id: 180752
+  volumes:
+    1: 7
+    2: 16
+    3: 25
+    4: 34
+    5: 43
+    6: 52
+    7: 61
+    8: 70
+    9: 79
+    10: 88
+    11: 97
 - title: Ichiban Hoshii No
   type: manga
   mal_id: 114397
