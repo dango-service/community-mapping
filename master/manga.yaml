@@ -73738,6 +73738,17 @@
   type: manga
   mal_id: 129795
   anilist_id: 124676
+  volumes:
+    1: 5
+    2: 10
+    3: 15
+    4: 20
+    5: 25
+    6: 30
+    7: 35
+    8: 40
+    9: 45
+    10: 50
 - title: You Might As Well Be the One
   type: manga
   mal_id: 166003
