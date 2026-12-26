@@ -37,7 +37,7 @@ Formato: `<type>(<scope>): <description>`
 - El uso de emojis está TERMINANTEMENTE PROHIBIDO en toda la base de código, archivos HTML, CSS, JavaScript, Go, commits, logs, documentación y respuestas al usuario. Utilizar exclusivamente texto limpio o iconos vectoriales SVG.
 - Incluir scrapers o herramientas de extracción no públicas en el repositorio.
 - Añadir campos de sinónimos manuales en `master/*.yaml` (se gestionan vía snapshot `data/titles.json.gz`).
-- Añadir dependencias de servicios de piratería o lectura no oficiales (MangaDex, etc.).
+- Integrar clientes o scrapers de lectura no oficiales (los IDs de catálogo como `mangadex_id`, `kitsu_id` y `mangaupdates_id` sí están permitidos como identificadores de metadatos).
 
 ---
 

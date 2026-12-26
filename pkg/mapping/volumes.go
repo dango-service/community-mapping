@@ -2,29 +2,43 @@ package mapping
 
 import (
 	"strconv"
+	"strings"
 )
 
 // ValidateVolumeMap ensures volume data is coherent, sequential, starts at Vol 1, and strictly increases.
+// Requires Vol 1 to end at chapter >= 2 (default rule for serialized comics).
 func ValidateVolumeMap(vols VolumeMap) bool {
+	return validateVolumeMapMinV1(vols, 2)
+}
+
+// ValidateVolumeMapForType allows Vol 1 to end at chapter >= 1 for novels and oneshots,
+// while keeping the stricter >= 2 threshold for serialized comics.
+func ValidateVolumeMapForType(vols VolumeMap, entryType string) bool {
+	t := strings.ToLower(strings.TrimSpace(entryType))
+	if t == "novel" || t == "oneshot" {
+		return validateVolumeMapMinV1(vols, 1)
+	}
+	return validateVolumeMapMinV1(vols, 2)
+}
+
+func validateVolumeMapMinV1(vols VolumeMap, minV1 int) bool {
 	if len(vols) == 0 {
 		return false
 	}
 
-	// 1. Volume 1 MUST exist and cannot end at chapter 0 or 1 (unless it is a known oneshot volume)
 	v1, ok := vols["1"]
-	if !ok || v1 < 2 {
+	if !ok || v1 < minV1 {
 		return false
 	}
 
-	// 2. Must be strictly sequential from volume 1 to N without gaps
 	prevCh := v1
 	for i := 2; i <= len(vols); i++ {
 		ch, exists := vols[strconv.Itoa(i)]
 		if !exists {
-			return false // Gap in volume sequence (e.g. Vol 1, 2, 4 missing 3)
+			return false
 		}
 		if ch <= prevCh {
-			return false // Chapters must strictly increase
+			return false
 		}
 		prevCh = ch
 	}

@@ -1,8 +1,8 @@
 # community-mapping
 
-Community-maintained cross-database identity and volume mapping dataset for manga, manhwa, manhua, and light novels across **MyAnimeList (MAL)** and **AniList (AL)**.
+Community-maintained cross-database identity and volume mapping dataset for manga, manhwa, manhua, and light novels across **MyAnimeList (MAL)**, **AniList (AL)**, **Kitsu**, **MangaUpdates**, and **MangaDex**.
 
-This repository maps external catalog IDs and volume-to-chapter boundaries so media managers, scrobblers, and reader applications (such as Kavita, Komga, Mihon, Suwayomi, and AniSync) can match works and accurately convert chapter progress to volume completions without ambiguity.
+This repository maps external catalog IDs and integer volume-to-chapter boundaries so media managers, scrobblers, and reader applications (such as Dango, Kavita, Komga, Mihon, Suwayomi, and AniSync) can match works across catalogs without ambiguity.
 
 ---
 
