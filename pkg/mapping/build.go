@@ -22,6 +22,13 @@ type BuildOptions struct {
 	GeneratedDir string
 }
 
+// Manifest describes the generated distribution bundle and schema version.
+type Manifest struct {
+	SchemaVersion int            `json:"schema_version"`
+	EntryCount    int            `json:"entry_count"`
+	ByType        map[string]int `json:"by_type"`
+}
+
 // LoadYAMLFile loads entries from a YAML file.
 func LoadYAMLFile(path string) ([]Entry, error) {
 	data, err := os.ReadFile(path)
@@ -66,6 +73,15 @@ func MergeEntries(baseEntries []Entry, overrides []Entry) []Entry {
 		for _, id := range ov.AniListID.AllNonZero() {
 			overrideIndex[fmt.Sprintf("al:%d", id)] = ov
 		}
+		for _, id := range ov.KitsuID.AllNonZero() {
+			overrideIndex[fmt.Sprintf("kt:%d", id)] = ov
+		}
+		for _, id := range ov.MangaUpdatesID.AllNonZero() {
+			overrideIndex[fmt.Sprintf("mu:%d", id)] = ov
+		}
+		for _, id := range ov.MangaDexID.AllNonEmpty() {
+			overrideIndex[fmt.Sprintf("md:%s", strings.ToLower(id))] = ov
+		}
 	}
 
 	seen := make(map[string]bool)
@@ -74,18 +90,8 @@ func MergeEntries(baseEntries []Entry, overrides []Entry) []Entry {
 	for _, item := range baseEntries {
 		finalItem := item
 
-		// Check for override
-		for _, id := range item.MALID.AllNonZero() {
-			if ov, ok := overrideIndex[fmt.Sprintf("mal:%d", id)]; ok {
-				finalItem = ov
-				break
-			}
-		}
-		for _, id := range item.AniListID.AllNonZero() {
-			if ov, ok := overrideIndex[fmt.Sprintf("al:%d", id)]; ok {
-				finalItem = ov
-				break
-			}
+		if ov, ok := findOverride(item, overrideIndex); ok {
+			finalItem = ov
 		}
 
 		key := fmt.Sprintf("%s:%s", finalItem.Type, strings.ToLower(strings.TrimSpace(finalItem.Title)))
@@ -102,7 +108,36 @@ func MergeEntries(baseEntries []Entry, overrides []Entry) []Entry {
 	return result
 }
 
-// Build compiles master YAML files to generated JSON distribution packages.
+func findOverride(item Entry, overrideIndex map[string]Entry) (Entry, bool) {
+	for _, id := range item.MALID.AllNonZero() {
+		if ov, ok := overrideIndex[fmt.Sprintf("mal:%d", id)]; ok {
+			return ov, true
+		}
+	}
+	for _, id := range item.AniListID.AllNonZero() {
+		if ov, ok := overrideIndex[fmt.Sprintf("al:%d", id)]; ok {
+			return ov, true
+		}
+	}
+	for _, id := range item.KitsuID.AllNonZero() {
+		if ov, ok := overrideIndex[fmt.Sprintf("kt:%d", id)]; ok {
+			return ov, true
+		}
+	}
+	for _, id := range item.MangaUpdatesID.AllNonZero() {
+		if ov, ok := overrideIndex[fmt.Sprintf("mu:%d", id)]; ok {
+			return ov, true
+		}
+	}
+	for _, id := range item.MangaDexID.AllNonEmpty() {
+		if ov, ok := overrideIndex[fmt.Sprintf("md:%s", strings.ToLower(id))]; ok {
+			return ov, true
+		}
+	}
+	return Entry{}, false
+}
+
+// Build compiles master YAML files to generated JSON and SQLite distribution packages.
 func Build(opts BuildOptions) error {
 	mangaPath := filepath.Join(opts.MasterDir, "manga.yaml")
 	manhwaPath := filepath.Join(opts.MasterDir, "manhwa.yaml")
@@ -119,11 +154,11 @@ func Build(opts BuildOptions) error {
 	allBase := append(append(append(manga, manhwa...), manhua...), novels...)
 	allEntries := MergeEntries(allBase, overrides)
 
-	// Load official titles/synonyms snapshot
+	// Load official titles/metadata snapshot
 	snapshotPath := filepath.Join(opts.MasterDir, "..", "data", "titles.json.gz")
-	titleSnapshot, _ := loadTitleSnapshot(snapshotPath)
+	snapIndex, _ := loadSnapshot(snapshotPath)
 
-	// Enrich allEntries with official synonyms from snapshot
+	// Enrich allEntries with snapshot synonyms and optional metadata (kt, mu, md, start_year, status)
 	for i := range allEntries {
 		e := &allEntries[i]
 		seen := make(map[string]bool)
@@ -131,28 +166,35 @@ func Build(opts BuildOptions) error {
 			seen[strings.ToLower(strings.TrimSpace(s))] = true
 		}
 
-		// Find snapshot synonyms by MAL, AL, or title
-		var snapSyn []string
-		if malID := e.MALID.First(); malID > 0 {
-			snapSyn = titleSnapshot[fmt.Sprintf("mal:%d", malID)]
-		}
-		if len(snapSyn) == 0 {
-			if alID := e.AniListID.First(); alID > 0 {
-				snapSyn = titleSnapshot[fmt.Sprintf("al:%d", alID)]
-			}
-		}
-		if len(snapSyn) == 0 {
-			snapSyn = titleSnapshot[fmt.Sprintf("title:%s", strings.ToLower(strings.TrimSpace(e.Title)))]
+		rec, found := lookupSnapshot(e, snapIndex)
+		if !found {
+			continue
 		}
 
 		cleanMain := strings.ToLower(strings.TrimSpace(e.Title))
-		for _, s := range snapSyn {
+		for _, s := range rec.Synonyms {
 			ts := strings.TrimSpace(s)
 			low := strings.ToLower(ts)
 			if ts != "" && !seen[low] && low != cleanMain {
 				seen[low] = true
 				e.Synonyms = append(e.Synonyms, ts)
 			}
+		}
+
+		if e.KitsuID.First() == 0 && rec.KT > 0 {
+			e.KitsuID = IDVal{rec.KT}
+		}
+		if e.MangaUpdatesID.First() == 0 && rec.MU > 0 {
+			e.MangaUpdatesID = ID64Val{rec.MU}
+		}
+		if e.MangaDexID.First() == "" && strings.TrimSpace(rec.MD) != "" {
+			e.MangaDexID = IDStrVal{strings.TrimSpace(rec.MD)}
+		}
+		if e.StartYear == 0 && rec.StartYear > 0 {
+			e.StartYear = rec.StartYear
+		}
+		if e.Status == "" && AllowedStatuses[strings.ToLower(rec.Status)] {
+			e.Status = strings.ToLower(rec.Status)
 		}
 	}
 
@@ -168,11 +210,13 @@ func Build(opts BuildOptions) error {
 	var manhwaList []Entry
 	var manhuaList []Entry
 	var leanEntries []LeanEntry
+	byType := make(map[string]int)
 
 	for _, e := range allEntries {
 		leanEntries = append(leanEntries, e.ToLean())
 
 		t := strings.ToLower(e.Type)
+		byType[t]++
 		if t == "novel" {
 			novelList = append(novelList, e)
 		} else {
@@ -187,6 +231,15 @@ func Build(opts BuildOptions) error {
 		case "manhua":
 			manhuaList = append(manhuaList, e)
 		}
+	}
+
+	manifest := Manifest{
+		SchemaVersion: SchemaVersion,
+		EntryCount:    len(allEntries),
+		ByType:        byType,
+	}
+	if err := writeJSON(filepath.Join(opts.GeneratedDir, "manifest.json"), manifest, false); err != nil {
+		return err
 	}
 
 	// 2. mapping.json & mapping.min.json (Full dataset: comics + novels)
@@ -241,15 +294,39 @@ func Build(opts BuildOptions) error {
 		return err
 	}
 
-	// 7. Lookups by service ID
+	// 7. Lookups by service ID and title
 	byMAL := make(map[string]Entry)
 	byAniList := make(map[string]Entry)
+	byKitsu := make(map[string]Entry)
+	byMU := make(map[string]Entry)
+	byMD := make(map[string]Entry)
 	byTitle := make(map[string]Entry)
+	byTitleAll := make(map[string][]Entry)
+	titleSeenEntry := make(map[string]map[int]bool)
 	var unmapped []Entry
 
-	for _, e := range allEntries {
+	addTitleEntry := func(key string, idx int, e Entry) {
+		if key == "" {
+			return
+		}
+		if _, exists := byTitle[key]; !exists {
+			byTitle[key] = e
+		}
+		if titleSeenEntry[key] == nil {
+			titleSeenEntry[key] = make(map[int]bool)
+		}
+		if !titleSeenEntry[key][idx] {
+			titleSeenEntry[key][idx] = true
+			byTitleAll[key] = append(byTitleAll[key], e)
+		}
+	}
+
+	for idx, e := range allEntries {
 		malIDs := e.MALID.AllNonZero()
 		alIDs := e.AniListID.AllNonZero()
+		ktIDs := e.KitsuID.AllNonZero()
+		muIDs := e.MangaUpdatesID.AllNonZero()
+		mdIDs := e.MangaDexID.AllNonEmpty()
 
 		for _, id := range malIDs {
 			byMAL[strconv.Itoa(id)] = e
@@ -257,20 +334,19 @@ func Build(opts BuildOptions) error {
 		for _, id := range alIDs {
 			byAniList[strconv.Itoa(id)] = e
 		}
-
-		// Index by clean canonical title
-		if ct := CleanTitle(e.Title); ct != "" {
-			if _, exists := byTitle[ct]; !exists {
-				byTitle[ct] = e
-			}
+		for _, id := range ktIDs {
+			byKitsu[strconv.Itoa(id)] = e
 		}
-		// Index by clean synonyms
+		for _, id := range muIDs {
+			byMU[strconv.FormatInt(id, 10)] = e
+		}
+		for _, id := range mdIDs {
+			byMD[id] = e
+		}
+
+		addTitleEntry(CleanTitle(e.Title), idx, e)
 		for _, syn := range e.Synonyms {
-			if cs := CleanTitle(syn); cs != "" {
-				if _, exists := byTitle[cs]; !exists {
-					byTitle[cs] = e
-				}
-			}
+			addTitleEntry(CleanTitle(syn), idx, e)
 		}
 
 		if len(malIDs) == 0 || len(alIDs) == 0 {
@@ -278,25 +354,25 @@ func Build(opts BuildOptions) error {
 		}
 	}
 
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-mal.json"), byMAL, false); err != nil {
-		return err
+	lookups := []struct {
+		name string
+		data interface{}
+	}{
+		{"by-mal", byMAL},
+		{"by-anilist", byAniList},
+		{"by-kitsu", byKitsu},
+		{"by-mangaupdates", byMU},
+		{"by-mangadex", byMD},
+		{"by-title", byTitle},
+		{"by-title-all", byTitleAll},
 	}
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-mal.min.json"), byMAL, true); err != nil {
-		return err
-	}
-
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-anilist.json"), byAniList, false); err != nil {
-		return err
-	}
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-anilist.min.json"), byAniList, true); err != nil {
-		return err
-	}
-
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-title.json"), byTitle, false); err != nil {
-		return err
-	}
-	if err := writeJSON(filepath.Join(opts.GeneratedDir, "by-title.min.json"), byTitle, true); err != nil {
-		return err
+	for _, lk := range lookups {
+		if err := writeJSON(filepath.Join(opts.GeneratedDir, lk.name+".json"), lk.data, false); err != nil {
+			return err
+		}
+		if err := writeJSON(filepath.Join(opts.GeneratedDir, lk.name+".min.json"), lk.data, true); err != nil {
+			return err
+		}
 	}
 
 	// 8. unmapped.yaml
@@ -309,17 +385,12 @@ func Build(opts BuildOptions) error {
 	}
 
 	// 9. SQLite databases & SQL dumps
-	// 9.1 Complete unified database (all formats)
 	if err := buildSingleSQLite(opts.GeneratedDir, "mapping", allEntries); err != nil {
 		return fmt.Errorf("building mapping sqlite: %w", err)
 	}
-
-	// 9.2 Comics database (manga + manhwa + manhua)
 	if err := buildSingleSQLite(opts.GeneratedDir, "comics", comics); err != nil {
 		return fmt.Errorf("building comics sqlite: %w", err)
 	}
-
-	// 9.3 Category databases
 	if err := buildSingleSQLite(opts.GeneratedDir, "manga", mangaList); err != nil {
 		return fmt.Errorf("building manga sqlite: %w", err)
 	}
@@ -351,13 +422,38 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 	w.WriteString("PRAGMA journal_mode = MEMORY;\n")
 	w.WriteString("BEGIN TRANSACTION;\n\n")
 
+	w.WriteString("DROP TABLE IF EXISTS meta;\n")
+	w.WriteString("CREATE TABLE meta (\n")
+	w.WriteString("    key TEXT PRIMARY KEY,\n")
+	w.WriteString("    value TEXT NOT NULL\n")
+	w.WriteString(");\n")
+	w.WriteString(fmt.Sprintf("INSERT INTO meta VALUES ('schema_version', '%d');\n\n", SchemaVersion))
+
 	w.WriteString("DROP TABLE IF EXISTS entries;\n")
 	w.WriteString("CREATE TABLE entries (\n")
 	w.WriteString("    id INTEGER PRIMARY KEY,\n")
 	w.WriteString("    title TEXT NOT NULL,\n")
 	w.WriteString("    type TEXT NOT NULL,\n")
 	w.WriteString("    mal_id INTEGER,\n")
-	w.WriteString("    anilist_id INTEGER\n")
+	w.WriteString("    anilist_id INTEGER,\n")
+	w.WriteString("    kitsu_id INTEGER,\n")
+	w.WriteString("    mangaupdates_id INTEGER,\n")
+	w.WriteString("    mangadex_id TEXT,\n")
+	w.WriteString("    start_year INTEGER,\n")
+	w.WriteString("    status TEXT\n")
+	w.WriteString(");\n\n")
+
+	w.WriteString("DROP TABLE IF EXISTS entry_ids;\n")
+	w.WriteString("CREATE TABLE entry_ids (\n")
+	w.WriteString("    entry_id INTEGER NOT NULL,\n")
+	w.WriteString("    provider TEXT NOT NULL,\n")
+	w.WriteString("    external_id TEXT NOT NULL,\n")
+	w.WriteString("    is_merged_from INTEGER NOT NULL DEFAULT 0,\n")
+	w.WriteString("    vol_start INTEGER,\n")
+	w.WriteString("    vol_end INTEGER,\n")
+	w.WriteString("    ch_start INTEGER,\n")
+	w.WriteString("    ch_end INTEGER,\n")
+	w.WriteString("    ch_offset INTEGER NOT NULL DEFAULT 0\n")
 	w.WriteString(");\n\n")
 
 	w.WriteString("DROP TABLE IF EXISTS synonyms;\n")
@@ -374,19 +470,94 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 	w.WriteString("    PRIMARY KEY (entry_id, volume)\n")
 	w.WriteString(");\n\n")
 
+	w.WriteString("DROP TABLE IF EXISTS entry_volumes;\n")
+	w.WriteString("CREATE TABLE entry_volumes (\n")
+	w.WriteString("    entry_id INTEGER NOT NULL,\n")
+	w.WriteString("    provider TEXT NOT NULL,\n")
+	w.WriteString("    volume INTEGER NOT NULL,\n")
+	w.WriteString("    end_chapter INTEGER NOT NULL,\n")
+	w.WriteString("    PRIMARY KEY (entry_id, provider, volume)\n")
+	w.WriteString(");\n\n")
+
 	escapeSQL := func(s string) string {
 		return strings.ReplaceAll(s, "'", "''")
+	}
+	nullableInt64 := func(v int64) string {
+		if v <= 0 {
+			return "NULL"
+		}
+		return strconv.FormatInt(v, 10)
+	}
+	nullableText := func(s string) string {
+		t := strings.TrimSpace(s)
+		if t == "" {
+			return "NULL"
+		}
+		return "'" + escapeSQL(t) + "'"
 	}
 
 	for i, e := range entries {
 		entryID := i + 1
-		w.WriteString(fmt.Sprintf("INSERT INTO entries VALUES (%d, '%s', '%s', %d, %d);\n",
+		w.WriteString(fmt.Sprintf("INSERT INTO entries VALUES (%d, '%s', '%s', %d, %d, %s, %s, %s, %s, %s);\n",
 			entryID,
 			escapeSQL(e.Title),
 			escapeSQL(e.Type),
 			e.MALID.First(),
 			e.AniListID.First(),
+			nullableInt64(int64(e.KitsuID.First())),
+			nullableInt64(e.MangaUpdatesID.First()),
+			nullableText(e.MangaDexID.First()),
+			nullableInt64(int64(e.StartYear)),
+			nullableText(e.Status),
 		))
+
+		splitByKey := make(map[string]SplitMapping)
+		for _, sp := range e.Splits {
+			splitByKey[strings.ToLower(sp.Provider)+":"+string(sp.ID)] = sp
+		}
+
+		writeIDRow := func(prov, extID string, merged int) {
+			vs, ve, cs, ce := "NULL", "NULL", "NULL", "NULL"
+			offset := 0
+			if merged == 0 {
+				if sp, ok := splitByKey[prov+":"+extID]; ok {
+					if sp.Volumes != nil {
+						vs = strconv.Itoa(sp.Volumes[0])
+						ve = strconv.Itoa(sp.Volumes[1])
+					}
+					if sp.Chapters != nil {
+						cs = strconv.Itoa(sp.Chapters[0])
+						ce = strconv.Itoa(sp.Chapters[1])
+					}
+					offset = sp.ChapterOffset
+				}
+			}
+			w.WriteString(fmt.Sprintf("INSERT INTO entry_ids VALUES (%d, '%s', '%s', %d, %s, %s, %s, %s, %d);\n",
+				entryID, escapeSQL(prov), escapeSQL(extID), merged, vs, ve, cs, ce, offset))
+		}
+
+		for _, id := range e.MALID.AllNonZero() {
+			writeIDRow("mal", strconv.Itoa(id), 0)
+		}
+		for _, id := range e.AniListID.AllNonZero() {
+			writeIDRow("anilist", strconv.Itoa(id), 0)
+		}
+		for _, id := range e.KitsuID.AllNonZero() {
+			writeIDRow("kitsu", strconv.Itoa(id), 0)
+		}
+		for _, id := range e.MangaUpdatesID.AllNonZero() {
+			writeIDRow("mangaupdates", strconv.FormatInt(id, 10), 0)
+		}
+		for _, id := range e.MangaDexID.AllNonEmpty() {
+			writeIDRow("mangadex", id, 0)
+		}
+		for prov, ids := range e.MergedFrom {
+			for _, id := range ids {
+				if strings.TrimSpace(string(id)) != "" {
+					writeIDRow(strings.ToLower(prov), string(id), 1)
+				}
+			}
+		}
 
 		for _, syn := range e.Synonyms {
 			cleanSyn := strings.TrimSpace(syn)
@@ -401,22 +572,37 @@ func buildSingleSQLite(generatedDir string, baseName string, entries []Entry) er
 				w.WriteString(fmt.Sprintf("INSERT INTO volumes VALUES (%d, %d, %d);\n", entryID, vNum, ch))
 			}
 		}
+
+		for prov, vm := range e.ProviderVolumes {
+			p := strings.ToLower(prov)
+			for volStr, ch := range vm {
+				vNum, err := strconv.Atoi(volStr)
+				if err == nil {
+					w.WriteString(fmt.Sprintf("INSERT INTO entry_volumes VALUES (%d, '%s', %d, %d);\n", entryID, escapeSQL(p), vNum, ch))
+				}
+			}
+		}
 	}
 
 	w.WriteString("\nCREATE INDEX idx_entries_title ON entries(title);\n")
 	w.WriteString("CREATE INDEX idx_entries_mal ON entries(mal_id);\n")
 	w.WriteString("CREATE INDEX idx_entries_anilist ON entries(anilist_id);\n")
+	w.WriteString("CREATE INDEX idx_entries_kitsu ON entries(kitsu_id);\n")
+	w.WriteString("CREATE INDEX idx_entries_mu ON entries(mangaupdates_id);\n")
+	w.WriteString("CREATE INDEX idx_entries_md ON entries(mangadex_id);\n")
 	w.WriteString("CREATE INDEX idx_entries_type ON entries(type);\n")
+	w.WriteString("CREATE INDEX idx_entry_ids_lookup ON entry_ids(provider, external_id);\n")
+	w.WriteString("CREATE INDEX idx_entry_ids_entry ON entry_ids(entry_id);\n")
 	w.WriteString("CREATE INDEX idx_synonyms_title ON synonyms(title);\n")
 	w.WriteString("CREATE INDEX idx_synonyms_entry ON synonyms(entry_id);\n")
 	w.WriteString("CREATE INDEX idx_volumes_entry ON volumes(entry_id);\n")
+	w.WriteString("CREATE INDEX idx_entry_volumes_entry ON entry_volumes(entry_id, provider);\n")
 	w.WriteString("COMMIT;\n")
 
 	if err := w.Flush(); err != nil {
 		return fmt.Errorf("flushing %s.sql: %w", baseName, err)
 	}
 
-	// If sqlite3 binary is installed, build the binary sqlite file
 	if sqliteBin, err := exec.LookPath("sqlite3"); err == nil && sqliteBin != "" {
 		_ = os.Remove(dbPath)
 		cmd := exec.Command(sqliteBin, dbPath)
@@ -449,15 +635,36 @@ func writeJSON(path string, data interface{}, minified bool) error {
 }
 
 type titleSnapshotRecord struct {
-	Title    string   `json:"title"`
-	MAL      int      `json:"mal,omitempty"`
-	AL       int      `json:"al,omitempty"`
-	KT       int      `json:"kt,omitempty"`
-	Synonyms []string `json:"synonyms"`
+	Title     string   `json:"title"`
+	MAL       int      `json:"mal,omitempty"`
+	AL        int      `json:"al,omitempty"`
+	KT        int      `json:"kt,omitempty"`
+	MU        int64    `json:"mu,omitempty"`
+	MD        string   `json:"md,omitempty"`
+	StartYear int      `json:"start_year,omitempty"`
+	Status    string   `json:"status,omitempty"`
+	Synonyms  []string `json:"synonyms,omitempty"`
 }
 
-func loadTitleSnapshot(path string) (map[string][]string, error) {
-	result := make(map[string][]string)
+func lookupSnapshot(e *Entry, index map[string]titleSnapshotRecord) (titleSnapshotRecord, bool) {
+	if malID := e.MALID.First(); malID > 0 {
+		if rec, ok := index[fmt.Sprintf("mal:%d", malID)]; ok {
+			return rec, true
+		}
+	}
+	if alID := e.AniListID.First(); alID > 0 {
+		if rec, ok := index[fmt.Sprintf("al:%d", alID)]; ok {
+			return rec, true
+		}
+	}
+	if rec, ok := index[fmt.Sprintf("title:%s", strings.ToLower(strings.TrimSpace(e.Title)))]; ok {
+		return rec, true
+	}
+	return titleSnapshotRecord{}, false
+}
+
+func loadSnapshot(path string) (map[string]titleSnapshotRecord, error) {
+	result := make(map[string]titleSnapshotRecord)
 	f, err := os.Open(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -483,20 +690,23 @@ func loadTitleSnapshot(path string) (map[string][]string, error) {
 	}
 
 	for _, r := range records {
-		if len(r.Synonyms) == 0 {
-			continue
-		}
 		if r.MAL > 0 {
-			result[fmt.Sprintf("mal:%d", r.MAL)] = r.Synonyms
+			result[fmt.Sprintf("mal:%d", r.MAL)] = r
 		}
 		if r.AL > 0 {
-			result[fmt.Sprintf("al:%d", r.AL)] = r.Synonyms
+			result[fmt.Sprintf("al:%d", r.AL)] = r
 		}
 		if r.KT > 0 {
-			result[fmt.Sprintf("kt:%d", r.KT)] = r.Synonyms
+			result[fmt.Sprintf("kt:%d", r.KT)] = r
+		}
+		if r.MU > 0 {
+			result[fmt.Sprintf("mu:%d", r.MU)] = r
+		}
+		if md := strings.TrimSpace(r.MD); md != "" {
+			result[fmt.Sprintf("md:%s", strings.ToLower(md))] = r
 		}
 		if r.Title != "" {
-			result[fmt.Sprintf("title:%s", strings.ToLower(strings.TrimSpace(r.Title)))] = r.Synonyms
+			result[fmt.Sprintf("title:%s", strings.ToLower(strings.TrimSpace(r.Title)))] = r
 		}
 	}
 

@@ -1,12 +1,12 @@
 # Software Design Document (SDD) - community-mapping
 
-Status: Approved v2.2
+Status: Approved v3.0
 Target Path: `community-mapping/SDD.md`
 
 ## 1. Objective
 
-A community-maintained, public repository mapping identical works across major manga, manhwa, manhua, and novel metadata databases:
-**MyAnimeList (MAL) and AniList (AL)**, including volume ending chapter boundaries and alternative titles for:
+A community-maintained, public repository mapping identical works across major manga, manhwa, manhua, and novel metadata catalogs:
+**MyAnimeList (MAL), AniList (AL), Kitsu, MangaUpdates, and MangaDex**, including integer volume ending chapter boundaries and alternative titles for:
 - Manga (Japanese visual comics)
 - Manhwa (Korean visual comics / webtoons)
 - Manhua (Chinese and Taiwanese visual comics)

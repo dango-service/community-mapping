@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/community-mapping/community-mapping/main/schema/entry.schema.json",
+  "$id": "https://raw.githubusercontent.com/dango-service/community-mapping/main/schema/entry.schema.json",
   "title": "CommunityMappingDataset",
-  "description": "Validation schema for community-mapping dataset files and individual entries.",
+  "description": "Validation schema for community-mapping dataset files and individual entries (v3).",
   "oneOf": [
     {
       "type": "array",
@@ -49,20 +49,111 @@
           "$ref": "#/$defs/idOrIdList",
           "description": "AniList Manga ID, or 0 if unmapped / not indexed."
         },
-        "volumes": {
+        "kitsu_id": {
+          "$ref": "#/$defs/idOrIdList",
+          "description": "Optional Kitsu Manga ID."
+        },
+        "mangaupdates_id": {
+          "$ref": "#/$defs/idOrIdList",
+          "description": "Optional MangaUpdates numeric series ID (API v1)."
+        },
+        "mangadex_id": {
+          "$ref": "#/$defs/strIdOrList",
+          "description": "Optional MangaDex UUID string."
+        },
+        "start_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2100,
+          "description": "Optional release start year (normally injected from data/titles.json.gz)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "releasing",
+            "finished",
+            "hiatus",
+            "cancelled",
+            "not_yet_released"
+          ],
+          "description": "Optional publication status (normally injected from data/titles.json.gz)."
+        },
+        "merged_from": {
           "type": "object",
           "additionalProperties": {
-            "type": "integer",
-            "minimum": 1
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "integer", "minimum": 1 },
+                { "type": "string", "minLength": 1 }
+              ]
+            }
           },
-          "description": "Mapping of volume number (e.g. '1') to ending chapter number (e.g. 7)."
+          "description": "Optional map of provider to deprecated/merged historical IDs."
+        },
+        "splits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/splitMapping"
+          },
+          "description": "Optional 1:N catalog split ranges when one database splits what another merges."
+        },
+        "volumes": {
+          "$ref": "#/$defs/volumeMap",
+          "description": "Canonical mapping of volume number (e.g. '1') to integer ending chapter number."
+        },
+        "provider_volumes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/volumeMap"
+          },
+          "description": "Optional per-provider volume maps when catalogs track different editions (e.g. LN vs WN)."
         },
         "synonyms": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Alternative titles, English/Romaji/Native names, subtitles, or abbreviations."
+          "description": "Alternative titles (managed automatically via data/titles.json.gz)."
+        }
+      }
+    },
+    "volumeMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "splitMapping": {
+      "type": "object",
+      "required": ["provider", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["mal", "anilist", "kitsu", "mangaupdates", "mangadex"]
+        },
+        "id": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1 },
+            { "type": "string", "minLength": 1 }
+          ]
+        },
+        "volumes": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "chapters": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "chapter_offset": {
+          "type": "integer"
         }
       }
     },
@@ -77,6 +168,23 @@
           "items": {
             "type": "integer",
             "minimum": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "strIdOrList": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
           },
           "minItems": 1,
           "uniqueItems": true
