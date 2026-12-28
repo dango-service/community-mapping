@@ -1,50 +1,51 @@
 # AGENTS.md — community-mapping
 
-Fuente única de reglas para agentes de IA que trabajen en este repositorio.
-Lee este fichero completo antes de tocar cualquier código.
+Single source of truth for AI agents working in this repository.
+Read this entire file before touching any code or data.
 
 ---
 
-## 1. Propósito del proyecto
+## 1. Project Purpose
 
-**community-mapping** es un dataset mantenido por la comunidad y un conjunto
-de herramientas en Go para mapeo de identidades entre bases de datos de anime y manga
-(MyAnimeList, AniList) y límites de capítulos por tomo (volúmenes).
-
----
-
-## 2. Reglas de estilo Go
-
-- Errores siempre envueltos con `%w` (`fmt.Errorf("op: %w", err)`).
-- `context.Context` como primer parámetro en toda función que haga I/O.
-- Interfaces pequeñas, definidas donde se consumen.
-- Tests table-driven con `t.Run`.
-- `CGO_ENABLED=0` en producción.
+**community-mapping** is a community-maintained dataset and Go toolchain
+for cross-database identity mapping (MyAnimeList, AniList, Kitsu, MangaUpdates,
+and MangaDex) and volume-to-chapter boundaries across manga, manhwa, manhua,
+and light novels.
 
 ---
 
-## 3. Convención de commits
+## 2. Go Style Rules
 
-Formato: `<type>(<scope>): <description>`
-- Tipos: `feat fix docs style refactor perf test build ci chore revert`
-- Descripción en inglés, imperativo, minúscula, sin punto, ≤ 72 chars.
-- Nunca commitear secretos, tokens ni datos personales.
-
----
-
-## 4. Cosas PROHIBIDAS
-
-- El uso de emojis está TERMINANTEMENTE PROHIBIDO en toda la base de código, archivos HTML, CSS, JavaScript, Go, commits, logs, documentación y respuestas al usuario. Utilizar exclusivamente texto limpio o iconos vectoriales SVG.
-- Incluir scrapers o herramientas de extracción no públicas en el repositorio.
-- Añadir campos de sinónimos manuales en `master/*.yaml` (se gestionan vía snapshot `data/titles.json.gz`).
-- Integrar clientes o scrapers de lectura no oficiales (los IDs de catálogo como `mangadex_id`, `kitsu_id` y `mangaupdates_id` sí están permitidos como identificadores de metadatos).
+- Always wrap errors with `%w` (`fmt.Errorf("op: %w", err)`).
+- Pass `context.Context` as the first parameter of every function performing I/O.
+- Keep interfaces small and define them where they are consumed.
+- Use table-driven tests with `t.Run`.
+- Use `CGO_ENABLED=0` in production.
 
 ---
 
-## 5. Checklist "antes de dar una tarea por terminada"
+## 3. Commit Conventions
 
-- [ ] El código compila sin errores (`go build ./...`).
-- [ ] Los tests pasan (`go test ./...`).
-- [ ] La validación pasa sin errores (`go run ./cmd/mapping validate`).
-- [ ] Cero emojis en la base de código, UI, commits y documentación.
-- [ ] No hay secretos ni datos personales en el commit.
+Format: `<type>(<scope>): <description>`
+- Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Description: English, imperative, lowercase, no trailing period, <= 72 characters.
+- Never commit secrets, tokens, or personal data.
+
+---
+
+## 4. Forbidden Practices
+
+- Emojis are strictly forbidden across all code, HTML, CSS, JavaScript, Go, commits, logs, documentation, and user responses. Use plain text or SVG vector icons only.
+- Do not include scrapers or non-public extraction tools in the repository.
+- Do not add manual synonym fields in `master/*.yaml` (synonyms are managed via the `data/titles.json.gz` snapshot).
+- Do not integrate unofficial reader clients or scrapers (catalog IDs such as `mangadex_id`, `kitsu_id`, and `mangaupdates_id` are allowed as metadata identifiers).
+
+---
+
+## 5. Pre-completion Checklist
+
+- [ ] Code compiles without errors (`go build ./...`).
+- [ ] All tests pass (`go test ./...`).
+- [ ] Dataset validation passes with zero errors (`go run ./cmd/mapping validate`).
+- [ ] Zero emojis in code, commits, and documentation.
+- [ ] No secrets or personal data in the commit.

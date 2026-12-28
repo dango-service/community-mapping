@@ -97,9 +97,13 @@ A master entry is concise and direct:
   type: manhwa # manga | manhwa | manhua | novel | oneshot
   mal_id: 121496
   anilist_id: 105398
+  kitsu_id: 54114
+  mangaupdates_id: 15180124327
+  mangadex_id: 32d76d19-8a05-4db0-9fc2-e0b0648fe9d0
   volumes:
-    1: 47      # Volume 1 ends at chapter 47
-    2: 68      # Volume 2 ends at chapter 68
+    1: 12      # Volume 1 ends at chapter 12
+    2: 26      # Volume 2 ends at chapter 26
+    3: 44      # Volume 3 ends at chapter 44
 ```
 
 ### Rules
