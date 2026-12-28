@@ -13,11 +13,11 @@ Pre-compiled distributions are automatically published on every release:
 | Distribution | Format | Description |
 |---|---|---|
 | `mapping.db` | SQLite | Complete database with indexed tables for entries, volumes, and search titles |
-| `comics.db` | SQLite | Visual formats only (manga, manhwa, manhua) |
-| `novels.db` | SQLite | Light novels and web novels |
 | `mapping.lean.json` | JSON | Minimal JSON dataset (IDs and volume boundaries, no title index overhead) |
-| `mapping.json` | JSON | Complete JSON dataset including all alternative titles |
-| `distributions-bundle.zip` | Archive | Single zip bundle containing all SQLite databases, JSONs, and SQL dumps |
+| `mapping.lean.min.json` | JSON | Minified version of `mapping.lean.json` |
+| `manifest.json` | JSON | Schema version and entry counts by type and provider |
+| `community-mapping-<tag>.tar.gz` / `.zip` | Archive | Full bundle containing all 42 generated SQLite databases, JSONs, lookup indexes, and SQL dumps |
+| `checksums.sha256` | Text | SHA-256 checksums for verifying all release assets |
 
 Distributions can be downloaded directly from the [latest Release](https://github.com/dango-service/community-mapping/releases/latest).
 
@@ -51,9 +51,13 @@ Entries in `master/*.yaml` maintain a minimal, human-auditable structure:
   type: manhwa # manga | manhwa | manhua | novel | oneshot
   mal_id: 121496
   anilist_id: 105398
+  kitsu_id: 54114
+  mangaupdates_id: 15180124327
+  mangadex_id: 32d76d19-8a05-4db0-9fc2-e0b0648fe9d0
   volumes:
-    1: 47      # Volume 1 ends at chapter 47
-    2: 68      # Volume 2 ends at chapter 68
+    1: 12      # Volume 1 ends at chapter 12
+    2: 26      # Volume 2 ends at chapter 26
+    3: 44      # Volume 3 ends at chapter 44
 ```
 
 ### Fields
@@ -61,6 +65,9 @@ Entries in `master/*.yaml` maintain a minimal, human-auditable structure:
 - `type`: Content format (`manga`, `manhwa`, `manhua`, `novel`, `oneshot`).
 - `mal_id`: Numeric MyAnimeList ID (or list of IDs if catalog split; `0` if unindexed).
 - `anilist_id`: Numeric AniList ID (or list of IDs; `0` if unindexed).
+- `kitsu_id`: Optional numeric Kitsu ID.
+- `mangaupdates_id`: Optional numeric MangaUpdates series ID.
+- `mangadex_id`: Optional MangaDex UUID string.
 - `volumes`: Optional key-value map specifying the ending chapter of each physical volume.
 
 > Official alternative names (Romaji, English, and Native titles) are automatically injected from the verified metadata snapshot during distribution builds, keeping the master YAML files concise and free of redundant text.
