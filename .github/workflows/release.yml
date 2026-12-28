@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Tag or version name (e.g. v0.1.0)'
+        description: 'Tag or version name (e.g. v0.1.3)'
         required: true
-        default: 'v0.1.0'
+        default: 'v0.1.3'
       draft:
         description: 'Create as draft release'
         required: false
@@ -47,12 +47,6 @@ jobs:
       - name: Validate dataset integrity
         run: go run ./cmd/mapping validate
 
-      - name: Package distributions archive
-        run: |
-          mkdir -p dist
-          tar -czf dist/distributions-bundle.tar.gz -C generated .
-          (cd generated && zip -r ../dist/distributions-bundle.zip .)
-
       - name: Determine tag name
         id: vars
         run: |
@@ -63,11 +57,39 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Generate Release Notes
+      - name: Package distributions and checksums
         run: |
           TAG="${{ steps.vars.outputs.tag }}"
           mkdir -p dist
-          sed "s/\${TAG}/$TAG/g" .github/release_template.md > dist/release_notes.md
+          tar -czf "dist/community-mapping-${TAG}.tar.gz" -C generated .
+          (cd generated && zip -r "../dist/community-mapping-${TAG}.zip" .)
+          cp generated/mapping.db generated/mapping.lean.json generated/mapping.lean.min.json generated/manifest.json dist/
+          (cd dist && sha256sum \
+            "community-mapping-${TAG}.tar.gz" \
+            "community-mapping-${TAG}.zip" \
+            mapping.db \
+            mapping.lean.json \
+            mapping.lean.min.json \
+            manifest.json > checksums.sha256)
+
+      - name: Generate Release Notes
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          TOTAL=$(jq -r '.entry_count' generated/manifest.json)
+          MAL=$(jq -r '.by_provider.mal_id' generated/manifest.json)
+          AL=$(jq -r '.by_provider.anilist_id' generated/manifest.json)
+          KT=$(jq -r '.by_provider.kitsu_id' generated/manifest.json)
+          MD=$(jq -r '.by_provider.mangadex_id' generated/manifest.json)
+          MU=$(jq -r '.by_provider.mangaupdates_id' generated/manifest.json)
+          cat > dist/release_notes.md <<EOF
+          ## Release ${TAG}
+
+          - Total entries: ${TOTAL}
+          - Coverage: MAL ${MAL} | AniList ${AL} | Kitsu ${KT} | MangaDex ${MD} | MangaUpdates ${MU}
+          - Full bundle: \`community-mapping-${TAG}.tar.gz\` and \`community-mapping-${TAG}.zip\` (all 42 generated files)
+          - Direct assets: \`mapping.db\`, \`mapping.lean.json\`, \`mapping.lean.min.json\`, \`manifest.json\`
+          - Verify downloads with \`sha256sum -c checksums.sha256\`
+          EOF
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -78,10 +100,10 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease || false }}
           body_path: dist/release_notes.md
           files: |
-            dist/distributions-bundle.tar.gz
-            dist/distributions-bundle.zip
-            generated/*.db
-            generated/*.sql
-            generated/*.json
-            generated/unmapped.yaml
-
+            dist/community-mapping-*.tar.gz
+            dist/community-mapping-*.zip
+            dist/mapping.db
+            dist/mapping.lean.json
+            dist/mapping.lean.min.json
+            dist/manifest.json
+            dist/checksums.sha256

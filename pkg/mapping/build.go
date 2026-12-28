@@ -27,6 +27,7 @@ type Manifest struct {
 	SchemaVersion int            `json:"schema_version"`
 	EntryCount    int            `json:"entry_count"`
 	ByType        map[string]int `json:"by_type"`
+	ByProvider    map[string]int `json:"by_provider"`
 }
 
 // LoadYAMLFile loads entries from a YAML file.
@@ -211,9 +212,32 @@ func Build(opts BuildOptions) error {
 	var manhuaList []Entry
 	var leanEntries []LeanEntry
 	byType := make(map[string]int)
+	byProvider := map[string]int{
+		"mal_id":          0,
+		"anilist_id":      0,
+		"kitsu_id":        0,
+		"mangadex_id":     0,
+		"mangaupdates_id": 0,
+	}
 
 	for _, e := range allEntries {
 		leanEntries = append(leanEntries, e.ToLean())
+
+		if len(e.MALID.AllNonZero()) > 0 {
+			byProvider["mal_id"]++
+		}
+		if len(e.AniListID.AllNonZero()) > 0 {
+			byProvider["anilist_id"]++
+		}
+		if len(e.KitsuID.AllNonZero()) > 0 {
+			byProvider["kitsu_id"]++
+		}
+		if len(e.MangaDexID.AllNonEmpty()) > 0 {
+			byProvider["mangadex_id"]++
+		}
+		if len(e.MangaUpdatesID.AllNonZero()) > 0 {
+			byProvider["mangaupdates_id"]++
+		}
 
 		t := strings.ToLower(e.Type)
 		byType[t]++
@@ -237,6 +261,7 @@ func Build(opts BuildOptions) error {
 		SchemaVersion: SchemaVersion,
 		EntryCount:    len(allEntries),
 		ByType:        byType,
+		ByProvider:    byProvider,
 	}
 	if err := writeJSON(filepath.Join(opts.GeneratedDir, "manifest.json"), manifest, false); err != nil {
 		return err
